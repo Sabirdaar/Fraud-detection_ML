@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fraud Detection System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 12px;
+            width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #38bdf8;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            border-radius: 8px;
+            border: none;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #38bdf8;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            color: black;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0ea5e9;
+        }
+
+        #result {
+            margin-top: 20px;
+            padding: 10px;
+            background: #0f172a;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .hint {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Fraud Detection System</h2>
+
+    <div class="hint">
+        Paste 30 comma-separated values (transaction features)
+    </div>
+
+    <textarea id="features" placeholder="e.g. 0.1, -1.2, 0.5, ..."></textarea>
+
+    <select id="mode">
+        <option value="balanced">Balanced Mode</option>
+        <option value="aggressive">Aggressive (catch fraud)</option>
+        <option value="conservative">Conservative (low false alarms)</option>
+    </select>
+
+    <button onclick="predict()">Detect Fraud</button>
+
+    <div id="result">Waiting for input...</div>
+
+</div>
+
+<script>
+async function predict() {
+
+    let features = document.getElementById("features").value
+        .split(",")
+        .map(x => parseFloat(x.trim()));
+
+    let mode = document.getElementById("mode").value;
+
+    document.getElementById("result").innerText = "Processing...";
+
+    try {
+        let response = await fetch("http://127.0.0.1:8000/predict", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                features: features,
+                mode: mode
+            })
+        });
+
+        let data = await response.json();
+
+        document.getElementById("result").innerHTML =
+            "<b>Fraud:</b> " + data.fraud + "<br>" +
+            "<b>LR Prob:</b> " + data.lr_probability.toFixed(3) + "<br>" +
+            "<b>GB Prob:</b> " + data.gb_probability.toFixed(3);
+
+    } catch (error) {
+        document.getElementById("result").innerText =
+            "Error connecting to API";
+    }
+}
+</script>
+
+</body>
+</html>
